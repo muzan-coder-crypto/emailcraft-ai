@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emailcraft AI — Intelligent Professional Email Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+  <!-- Background Subtle Glow -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+    <div class="absolute -top-40 left-1/4 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 right-1/4 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+          <!-- Mail Sparkle SVG Icon -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-lg font-bold tracking-tight text-white">Emailcraft AI</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+              PS02 • Smart Composer
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Purpose-driven, tone-calibrated emails in seconds</p>
+        </div>
+      </div>
+
+      <!-- Optional Custom API Key Toggle (Works out-of-the-box in Canvas without key) -->
+      <div class="flex items-center gap-2">
+        <button
+          id="toggleKeyBtn"
+          type="button"
+          onclick="toggleApiKeyDrawer()"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3 py-2 rounded-xl transition cursor-pointer"
+          title="Configure optional custom Gemini API key"
+        >
+          <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+          <span class="hidden sm:inline">API Key</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="clearForm()"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 bg-slate-900/60 hover:bg-slate-800 border border-slate-800 px-3 py-2 rounded-xl transition cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Optional API Key Bar -->
+    <div id="apiKeyDrawer" class="hidden border-t border-slate-800/80 bg-slate-900/95 px-4 py-3">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <p class="text-xs text-slate-400">
+          Works automatically in preview mode. If running standalone outside Canvas, paste your Gemini API key below:
+        </p>
+        <div class="flex items-center gap-2">
+          <input
+            id="customApiKey"
+            type="password"
+            placeholder="Optional: AIzaSy..."
+            class="w-full sm:w-64 rounded-xl bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+          <button
+            type="button"
+            onclick="saveCustomKey()"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- Left Column: Input Composer & Demo Presets -->
+      <section class="lg:col-span-5 space-y-6">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+              Email Details
+            </h2>
+            <span class="text-xs text-slate-400">Step 1 of 2</span>
+          </div>
+
+          <!-- Quick-Fill Demo Presets -->
+          <div class="mb-5">
+            <label class="block text-xs font-medium text-slate-400 mb-2">Quick Demo Scenarios</label>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="applyPreset('leave')"
+                class="text-xs bg-slate-800/90 hover:bg-indigo-500/20 hover:text-indigo-200 hover:border-indigo-500/40 text-slate-300 border border-slate-700/80 px-3 py-1.5 rounded-xl transition cursor-pointer"
+              >
+                Leave Request
+              </button>
+              <button
+                type="button"
+                onclick="applyPreset('bonafide')"
+                class="text-xs bg-slate-800/90 hover:bg-indigo-500/20 hover:text-indigo-200 hover:border-indigo-500/40 text-slate-300 border border-slate-700/80 px-3 py-1.5 rounded-xl transition cursor-pointer"
+              >
+                Hackathon Bonafide
+              </button>
+              <button
+                type="button"
+                onclick="applyPreset('followup')"
+                class="text-xs bg-slate-800/90 hover:bg-indigo-500/20 hover:text-indigo-200 hover:border-indigo-500/40 text-slate-300 border border-slate-700/80 px-3 py-1.5 rounded-xl transition cursor-pointer"
+              >
+                Client Follow-Up
+              </button>
+              <button
+                type="button"
+                onclick="applyPreset('apology')"
+                class="text-xs bg-slate-800/90 hover:bg-indigo-500/20 hover:text-indigo-200 hover:border-indigo-500/40 text-slate-300 border border-slate-700/80 px-3 py-1.5 rounded-xl transition cursor-pointer"
+              >
+                Apology / Delay Update
+              </button>
+            </div>
+          </div>
+
+          <form id="emailForm" onsubmit="handleGenerate(event)" class="space-y-4">
+            <!-- Recipient & Sender Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="recipient" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Recipient / Role <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="recipient"
+                  type="text"
+                  required
+                  placeholder="e.g., Manager, Professor, Client"
+                  class="w-full rounded-xl bg-slate-950/90 border border-slate-700/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                />
+              </div>
+
+              <div>
+                <label for="senderName" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Your Name <span class="text-slate-500">(Optional)</span>
+                </label>
+                <input
+                  id="senderName"
+                  type="text"
+                  placeholder="e.g., Kavin"
+                  class="w-full rounded-xl bg-slate-950/90 border border-slate-700/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Purpose & Key Points -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="purpose" class="block text-xs font-medium text-slate-300">
+                  Email Purpose & Key Points <span class="text-rose-400">*</span>
+                </label>
+                <span id="inputCharCount" class="text-[11px] text-slate-500">0 chars</span>
+              </div>
+              <textarea
+                id="purpose"
+                rows="4"
+                required
+                oninput="updateInputCharCount()"
+                placeholder="Describe why you are writing, dates, context, or specific requests..."
+                class="w-full rounded-xl bg-slate-950/90 border border-slate-700/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition resize-y"
+              ></textarea>
+            </div>
+
+            <!-- Tone Selector -->
+            <div>
+              <label for="tone" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Preferred Tone
+              </label>
+              <select
+                id="tone"
+                class="w-full rounded-xl bg-slate-950/90 border border-slate-700/90 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+              >
+                <option value="Formal & Professional">Formal & Professional</option>
+                <option value="Polite & Courteous">Polite & Courteous</option>
+                <option value="Persuasive & Confident">Persuasive & Confident</option>
+                <option value="Urgent & Direct">Urgent & Direct</option>
+                <option value="Friendly & Warm">Friendly & Warm</option>
+                <option value="Apologetic">Apologetic</option>
+              </select>
+            </div>
+
+            <!-- Length Preference Segmented Control -->
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">
+                Length Preference
+              </label>
+              <div class="grid grid-cols-3 gap-2 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+                <button
+                  type="button"
+                  data-length="Concise"
+                  onclick="selectLength('Concise')"
+                  class="length-btn py-2 px-3 rounded-lg text-xs font-medium transition cursor-pointer text-slate-400 hover:text-white"
+                >
+                  Concise
+                </button>
+                <button
+                  type="button"
+                  data-length="Standard"
+                  onclick="selectLength('Standard')"
+                  class="length-btn py-2 px-3 rounded-lg text-xs font-medium transition cursor-pointer bg-indigo-600 text-white shadow-sm"
+                >
+                  Standard
+                </button>
+                <button
+                  type="button"
+                  data-length="Detailed"
+                  onclick="selectLength('Detailed')"
+                  class="length-btn py-2 px-3 rounded-lg text-xs font-medium transition cursor-pointer text-slate-400 hover:text-white"
+                >
+                  Detailed
+                </button>
+              </div>
+            </div>
+
+            <!-- Generate CTA Button -->
+            <button
+              id="generateBtn"
+              type="submit"
+              class="w-full mt-2 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-cyan-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-3 px-5 rounded-xl text-sm shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <svg id="generateIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <svg id="generateSpinner" class="hidden w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <span id="generateBtnText">Generate Professional Email</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Recent Drafts History Panel -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-lg">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Recent Drafts
+            </h3>
+            <button
+              id="clearHistoryBtn"
+              type="button"
+              onclick="clearHistory()"
+              class="hidden text-xs text-slate-400 hover:text-rose-400 transition cursor-pointer"
+            >
+              Clear All
+            </button>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <p class="text-xs text-slate-500 py-3 text-center">No saved drafts yet. Generate an email to save it automatically.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Generated Email Preview & Refinement Studio -->
+      <section class="lg:col-span-7">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl min-h-[520px] flex flex-col">
+          <!-- Output Top Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div>
+              <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                Generated Email Draft
+              </h2>
+              <p id="activeMetaBadge" class="text-xs text-slate-400 mt-0.5">
+                Ready to compose • Choose a preset or enter details
+              </p>
+            </div>
+
+            <!-- Word Count & Read Time Pill -->
+            <div id="metricsPill" class="hidden items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl text-xs text-slate-300">
+              <span id="wordCountText">0 words</span>
+              <span class="text-slate-600">•</span>
+              <span id="readTimeText">0 sec read</span>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center py-14 px-4">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center mb-4 text-indigo-400">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 19v-8.93a2 2 0 01.89-1.664l7-4.666a2 2 0 012.22 0l7 4.666A2 2 0 0121 10.07V19M3 19a2 2 0 002 2h14a2 2 0 002-2M3 19l6.75-4.5M21 19l-6.75-4.5M3 10l6.75 4.5M21 10l-6.75 4.5m0 0l-1.14.76a2 2 0 01-2.22 0l-1.14-.76" />
+              </svg>
+            </div>
+            <h3 class="text-base font-semibold text-slate-200">Your crafted email will appear here</h3>
+            <p class="text-xs sm:text-sm text-slate-400 max-w-md mt-1.5 leading-relaxed">
+              Enter your recipient, purpose, and preferred tone on the left—or click a quick demo scenario to test instant generation.
+            </p>
+          </div>
+
+          <!-- Loading Skeleton State -->
+          <div id="loadingState" class="hidden flex-1 py-6 space-y-4 animate-pulse">
+            <div class="h-12 bg-slate-800/80 rounded-xl w-full"></div>
+            <div class="space-y-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-5">
+              <div class="h-4 bg-slate-800 rounded w-1/4"></div>
+              <div class="h-4 bg-slate-800 rounded w-full"></div>
+              <div class="h-4 bg-slate-800 rounded w-5/6"></div>
+              <div class="h-4 bg-slate-800 rounded w-4/6"></div>
+              <div class="h-4 bg-slate-800 rounded w-3/4 pt-2"></div>
+              <div class="h-4 bg-slate-800 rounded w-1/3 pt-4"></div>
+            </div>
+          </div>
+
+          <!-- Populated Email Output State -->
+          <div id="resultState" class="hidden flex-1 flex flex-col justify-between pt-5 space-y-5">
+            <div class="space-y-4">
+              <!-- Subject Line Box -->
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-indigo-400 block mb-0.5">Subject Line</span>
+                  <input
+                    id="subjectOutput"
+                    type="text"
+                    oninput="updateMetrics()"
+                    class="w-full bg-transparent text-sm font-medium text-white focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onclick="copySubject()"
+                  class="inline-flex items-center justify-center gap-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl transition cursor-pointer shrink-0"
+                >
+                  <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copy Subject
+                </button>
+              </div>
+
+              <!-- Editable Email Body Box -->
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Email Body (Editable)</span>
+                  <span class="text-[11px] text-slate-500">Click text to fine-tune directly</span>
+                </div>
+                <textarea
+                  id="bodyOutput"
+                  rows="11"
+                  oninput="updateMetrics()"
+                  class="w-full bg-transparent text-sm text-slate-200 leading-relaxed focus:outline-none resize-y font-sans"
+                ></textarea>
+              </div>
+
+              <!-- Quick Refinement Controls -->
+              <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-medium text-slate-400 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                    </svg>
+                    Instant AI Refinements:
+                  </span>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onclick="refineDraft('Make it significantly shorter and more concise while preserving key facts.')"
+                      class="refine-btn text-xs font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition cursor-pointer"
+                    >
+                      Make Shorter
+                    </button>
+                    <button
+                      type="button"
+                      onclick="refineDraft('Elevate the vocabulary and structure to make it more formal and executive.')"
+                      class="refine-btn text-xs font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition cursor-pointer"
+                    >
+                      More Formal
+                    </button>
+                    <button
+                      type="button"
+                      onclick="refineDraft('Rewrite using simpler, clearer, everyday English that is effortless to read.')"
+                      class="refine-btn text-xs font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-xl transition cursor-pointer"
+                    >
+                      Simpler Language
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Output Actions Bar -->
+            <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+              <a
+                id="mailtoLink"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-4 py-2.5 rounded-xl transition"
+              >
+                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+                Open in Mail Client
+              </a>
+
+              <button
+                type="button"
+                onclick="copyFullEmail()"
+                class="inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-600/20 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                Copy Full Email
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Application State
+    let selectedLength = 'Standard';
+    let isGenerating = false;
+    const STORAGE_HISTORY_KEY = 'emailcraft_ai_history_v1';
+    const STORAGE_API_KEY = 'emailcraft_ai_custom_key';
+
+    // Demo Scenario Presets
+    const PRESETS = {
+      leave: {
+        recipient: 'Department Head / Manager',
+        senderName: 'Kavin',
+        purpose: 'Requesting 2 days of leave from December 2 to December 3 due to an important family commitment. Confirming that all assigned deliverables are up to date and I will remain reachable via phone for urgent matters.',
+        tone: 'Formal & Professional',
+        length: 'Standard'
+      },
+      bonafide: {
+        recipient: 'Head of Department & Event Coordinator',
+        senderName: 'Kavin',
+        purpose: 'Requesting an official bonafide certificate and on-duty (OD) permission to participate in PIXELHACK 2026 inter-college hackathon. Mentioning team readiness and promising to submit participation proof upon return.',
+        tone: 'Polite & Courteous',
+        length: 'Standard'
+      },
+      followup: {
+        recipient: 'Product Lead / Client',
+        senderName: 'Kavin',
+        purpose: 'Following up politely on the project proposal and UI prototype shared last week. Asking if they had a chance to review it and offering a quick 15-minute call this Thursday to discuss feedback.',
+        tone: 'Persuasive & Confident',
+        length: 'Concise'
+      },
+      apology: {
+        recipient: 'Client / Project Stakeholder',
+        senderName: 'Kavin',
+        purpose: 'Apologizing sincerely for a 24-hour delay in delivering the analytics dashboard update caused by unexpected API integration testing. Assuring high quality and confirming final delivery by tomorrow at 4:00 PM.',
+        tone: 'Apologetic',
+        length: 'Standard'
+      }
+    };
+
+    // Initialize on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem(STORAGE_API_KEY);
+      if (savedKey) {
+        document.getElementById('customApiKey').value = savedKey;
+      }
+      renderHistory();
+      updateInputCharCount();
+    });
+
+    // Toast notification helper (never uses alert)
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900/95 border-indigo-500/50 text-slate-100'
+      };
+      toast.className = `pointer-events-auto border ${colors[type] || colors.info} backdrop-blur-md px-4 py-3 rounded-xl shadow-xl text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Optional Custom API Key UI handlers
+    function toggleApiKeyDrawer() {
+      const drawer = document.getElementById('apiKeyDrawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function saveCustomKey() {
+      const val = document.getElementById('customApiKey').value.trim();
+      if (val) {
+        localStorage.setItem(STORAGE_API_KEY, val);
+        showToast('Custom API key saved locally.', 'success');
+      } else {
+        localStorage.removeItem(STORAGE_API_KEY);
+        showToast('Custom API key cleared; using default runtime key.', 'info');
+      }
+      document.getElementById('apiKeyDrawer').classList.add('hidden');
+    }
+
+    // Length button selection
+    function selectLength(length) {
+      selectedLength = length;
+      document.querySelectorAll('.length-btn').forEach((btn) => {
+        if (btn.dataset.length === length) {
+          btn.className = 'length-btn py-2 px-3 rounded-lg text-xs font-medium transition cursor-pointer bg-indigo-600 text-white shadow-sm';
+        } else {
+          btn.className = 'length-btn py-2 px-3 rounded-lg text-xs font-medium transition cursor-pointer text-slate-400 hover:text-white';
+        }
+      });
+    }
+
+    // Apply quick demo preset
+    function applyPreset(key) {
+      const preset = PRESETS[key];
+      if (!preset) return;
+      document.getElementById('recipient').value = preset.recipient;
+      document.getElementById('senderName').value = preset.senderName;
+      document.getElementById('purpose').value = preset.purpose;
+      document.getElementById('tone').value = preset.tone;
+      selectLength(preset.length);
+      updateInputCharCount();
+      showToast('Demo preset loaded! Click Generate to craft email.', 'info');
+    }
+
+    function updateInputCharCount() {
+      const len = document.getElementById('purpose').value.length;
+      document.getElementById('inputCharCount').textContent = `${len} chars`;
+    }
+
+    function clearForm() {
+      document.getElementById('emailForm').reset();
+      selectLength('Standard');
+      updateInputCharCount();
+      document.getElementById('emptyState').classList.remove('hidden');
+      document.getElementById('loadingState').classList.add('hidden');
+      document.getElementById('resultState').classList.add('hidden');
+      document.getElementById('metricsPill').classList.add('hidden');
+      document.getElementById('metricsPill').classList.remove('flex');
+      document.getElementById('activeMetaBadge').textContent = 'Ready to compose • Choose a preset or enter details';
+      showToast('Workspace reset.', 'info');
+    }
+
+    // Exponential backoff fetch wrapper for Gemini API
+    async function callGeminiWithBackoff(payload, maxRetries = 4) {
+      const customKey = document.getElementById('customApiKey').value.trim();
+      const apiKey = customKey || "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise((r) => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `Request failed with status ${response.status}`);
+          }
+
+          return await response.json();
+        } catch (err) {
+          if (attempt === maxRetries) {
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // Handle initial generation
+    async function handleGenerate(event) {
+      event.preventDefault();
+      if (isGenerating) return;
+
+      const recipient = document.getElementById('recipient').value.trim();
+      const senderName = document.getElementById('senderName').value.trim();
+      const purpose = document.getElementById('purpose').value.trim();
+      const tone = document.getElementById('tone').value;
+
+      if (!recipient || !purpose) {
+        showToast('Please enter both Recipient and Email Purpose.', 'error');
+        return;
+      }
+
+      setLoadingState(true, 'Crafting your email...');
+
+      const systemPrompt = `You are Emailcraft AI, an executive communication specialist.
+Generate a polished, ready-to-send email based strictly on the user's input.
+Rules:
+- Return structured JSON with "subject" and "body".
+- "subject" must be concise, professional, and relevant (do not include the word "Subject:" inside the subject string).
+- "body" must contain an appropriate salutation/greeting, clear well-paragraphed body text, and a professional sign-off.
+- If Sender Name is provided, use it in the sign-off; otherwise use "[Your Name]".
+- Strictly follow the requested Tone and Length preference without inventing false details.`;
+
+      const userQuery = `Recipient / Role: ${recipient}
+Sender Name: ${senderName || 'Not provided'}
+Preferred Tone: ${tone}
+Length Preference: ${selectedLength}
+Purpose & Key Points: ${purpose}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              subject: { type: 'STRING' },
+              body: { type: 'STRING' }
+            },
+            required: ['subject', 'body']
+          }
+        }
+      };
+
+      try {
+        const result = await callGeminiWithBackoff(payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('Unexpected empty response from AI.');
+        }
+
+        const parsed = JSON.parse(rawText);
+        displayEmailOutput(parsed.subject, parsed.body, `${tone} • ${selectedLength}`);
+        saveToHistory({
+          id: Date.now(),
+          recipient,
+          senderName,
+          purpose,
+          tone,
+          length: selectedLength,
+          subject: parsed.subject,
+          body: parsed.body,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        showToast('Email generated successfully!', 'success');
+      } catch (err) {
+        setLoadingState(false);
+        showToast(`Generation failed: ${err.message}`, 'error');
+      }
+    }
+
+    // Handle quick AI refinements on existing draft
+    async function refineDraft(instruction) {
+      if (isGenerating) return;
+      const currentSubject = document.getElementById('subjectOutput').value.trim();
+      const currentBody = document.getElementById('bodyOutput').value.trim();
+      const tone = document.getElementById('tone').value;
+
+      if (!currentBody) return;
+
+      setLoadingState(true, 'Refining draft...');
+
+      const systemPrompt = `You are Emailcraft AI. Refine the provided email draft according to the user's instruction while keeping the core message intact. Return valid JSON with "subject" and "body".`;
+
+      const userQuery = `Refinement Instruction: ${instruction}
+Target Tone: ${tone}
+
+Current Subject: ${currentSubject}
+Current Body:
+${currentBody}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              subject: { type: 'STRING' },
+              body: { type: 'STRING' }
+            },
+            required: ['subject', 'body']
+          }
+        }
+      };
+
+      try {
+        const result = await callGeminiWithBackoff(payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty refinement response.');
+
+        const parsed = JSON.parse(rawText);
+        displayEmailOutput(parsed.subject, parsed.body, `${tone} • Refined`);
+        showToast('Draft refined!', 'success');
+      } catch (err) {
+        setLoadingState(false);
+        document.getElementById('resultState').classList.remove('hidden');
+        showToast(`Refinement failed: ${err.message}`, 'error');
+      }
+    }
+
+    function setLoadingState(loading, buttonLabel = 'Generate Professional Email') {
+      isGenerating = loading;
+      const btn = document.getElementById('generateBtn');
+      const icon = document.getElementById('generateIcon');
+      const spinner = document.getElementById('generateSpinner');
+      const btnText = document.getElementById('generateBtnText');
+
+      btn.disabled = loading;
+      document.querySelectorAll('.refine-btn').forEach((b) => (b.disabled = loading));
+
+      if (loading) {
+        icon.classList.add('hidden');
+        spinner.classList.remove('hidden');
+        btnText.textContent = buttonLabel;
+        document.getElementById('emptyState').classList.add('hidden');
+        document.getElementById('resultState').classList.add('hidden');
+        document.getElementById('loadingState').classList.remove('hidden');
+      } else {
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        btnText.textContent = 'Generate Professional Email';
+        document.getElementById('loadingState').classList.add('hidden');
+      }
+    }
+
+    function displayEmailOutput(subject, body, metaText) {
+      setLoadingState(false);
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('resultState').classList.remove('hidden');
+
+      document.getElementById('subjectOutput').value = subject || '';
+      document.getElementById('bodyOutput').value = body || '';
+      document.getElementById('activeMetaBadge').textContent = metaText;
+
+      updateMetrics();
+    }
+
+    // Update Word Count, Read Time & Mailto link dynamically
+    function updateMetrics() {
+      const subject = document.getElementById('subjectOutput').value.trim();
+      const body = document.getElementById('bodyOutput').value.trim();
+      const combined = `${subject} ${body}`.trim();
+      const words = combined ? combined.split(/\s+/).length : 0;
+      const seconds = Math.max(5, Math.ceil((words / 200) * 60));
+
+      const pill = document.getElementById('metricsPill');
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      document.getElementById('wordCountText').textContent = `${words} word${words === 1 ? '' : 's'}`;
+      document.getElementById('readTimeText').textContent = seconds < 60 ? `${seconds} sec read` : `${Math.ceil(seconds / 60)} min read`;
+
+      // Update mailto link
+      const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      document.getElementById('mailtoLink').href = mailtoUrl;
+    }
+
+    // Reliable Clipboard Copy using execCommand fallback for iFrames
+    function copyTextToClipboard(text, successMsg) {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.style.position = 'fixed';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('Unable to copy automatically. Please select and copy manually.', 'error');
+      } finally {
+        document.body.removeChild(tempArea);
+      }
+    }
+
+    function copySubject() {
+      const subject = document.getElementById('subjectOutput').value.trim();
+      if (!subject) return;
+      copyTextToClipboard(subject, 'Subject line copied to clipboard!');
+    }
+
+    function copyFullEmail() {
+      const subject = document.getElementById('subjectOutput').value.trim();
+      const body = document.getElementById('bodyOutput').value.trim();
+      if (!body) return;
+      const fullText = `Subject: ${subject}\n\n${body}`;
+      copyTextToClipboard(fullText, 'Full email copied to clipboard!');
+    }
+
+    // LocalStorage History Management
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToHistory(entry) {
+      const history = getHistory();
+      history.unshift(entry);
+      const trimmed = history.slice(0, 10);
+      localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(trimmed));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      const list = document.getElementById('historyList');
+      const clearBtn = document.getElementById('clearHistoryBtn');
+
+      if (history.length === 0) {
+        clearBtn.classList.add('hidden');
+        list.innerHTML = `<p class="text-xs text-slate-500 py-3 text-center">No saved drafts yet. Generate an email to save it automatically.</p>`;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      list.innerHTML = history
+        .map(
+          (item) => `
+          <button
+            type="button"
+            onclick="loadHistoryItem(${item.id})"
+            class="w-full text-left bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 hover:border-indigo-500/40 rounded-xl p-3 transition cursor-pointer group"
+          >
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-semibold text-slate-200 truncate group-hover:text-indigo-300 transition">
+                ${escapeHtml(item.subject || 'Untitled Draft')}
+              </span>
+              <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(item.timestamp || '')}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span class="truncate">To: ${escapeHtml(item.recipient)}</span>
+              <span>•</span>
+              <span class="text-indigo-400 shrink-0">${escapeHtml(item.tone)}</span>
+            </div>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function loadHistoryItem(id) {
+      const item = getHistory().find((h) => h.id === id);
+      if (!item) return;
+      document.getElementById('recipient').value = item.recipient || '';
+      document.getElementById('senderName').value = item.senderName || '';
+      document.getElementById('purpose').value = item.purpose || '';
+      document.getElementById('tone').value = item.tone || 'Formal & Professional';
+      selectLength(item.length || 'Standard');
+      updateInputCharCount();
+      displayEmailOutput(item.subject, item.body, `${item.tone} • ${item.length} (Restored)`);
+      showToast('Draft restored from history.', 'info');
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(STORAGE_HISTORY_KEY);
+      renderHistory();
+      showToast('Recent drafts cleared.', 'info');
+    }
+  </script>
+</body>
+</html>
